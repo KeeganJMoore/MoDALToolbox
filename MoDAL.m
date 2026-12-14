@@ -1,6 +1,6 @@
 classdef MoDAL
     properties (Constant)
-        Version = "1.5.7";
+        Version = "1.5.8";
     end
 
     methods(Static)
@@ -689,13 +689,13 @@ classdef MoDAL
             end
         end
 
-            %             two-sided: the same cosine returns A/2 at +f_k and -f_k;
         % Compute FFT or FRF
         function [f,Fx] = ComputeFFT(time,signal)
             dt = time(2)-time(1);
             L = length(time);
-            f  = (0:L-1)/(L*dt);
+            f  = (0:floor(L/2))/(L*dt);
             Fx = fft(signal,L);
+            Fx = Fx(1:length(f));
         end
 
         % Compute WT

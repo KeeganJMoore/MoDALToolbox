@@ -1,6 +1,6 @@
 classdef MoDAL
     properties (Constant)
-        Version = "1.5.6";
+        Version = "1.5.7";
     end
 
     methods(Static)
@@ -689,78 +689,13 @@ classdef MoDAL
             end
         end
 
-        function [f,X] = ComputeFFT(time,signal,options)
-            % Computes the FFT of a uniformly sampled signal.
-            %
-            % Inputs
-            % ------
-            % time   - Time vector (uniform sampling).
-            % signal - Signal vector, or a matrix with one signal per column.
-            %
-            % Optional Inputs
-            % ---------------
-            % sides   - "one" (default): bins 0 to N/2, for real signals.
-            %           "two": all N bins, centered (negative to positive
-            %             frequency). Required for complex signals.
-            % scaling - "amplitude" (default):
-            %             one-sided: A*cos(2*pi*f_k*t + phi) returns |X| = A.
             %             two-sided: the same cosine returns A/2 at +f_k and -f_k;
-            %                        A*exp(j*2*pi*f_k*t) returns A at +f_k only.
-            %           "density": dt*fft. Approximates the continuous Fourier
-            %             transform, units [signal]*s.
-            %           "none": raw fft values.
-            %
-            % Outputs
-            % -------
-            % f - Frequency vector [Hz].
-            %     one-sided: (0:floor(N/2))'/(N*dt)
-            %     two-sided: ((0:N-1)' - floor(N/2))/(N*dt)
-            % X - Complex spectrum, one column per signal.
-            %
-            % No window, zero padding, or detrending is applied. Apply them
-            % before calling ComputeFFT if the application requires them.
-            arguments
-                time (:,1) double
-                signal double
-                options.sides string {mustBeMember(options.sides,["one","two"])} = "one"
-                options.scaling string {mustBeMember(options.scaling, ...
-                    ["amplitude","density","none"])} = "amplitude"
-            end
-            if isrow(signal); signal = signal(:); end
-            if options.sides == "one" && ~isreal(signal)
-                error('MoDAL:ComputeFFT', ...
-                    'Complex signals need sides="two"; a one-sided spectrum discards negative frequencies.')
-            end
+        % Compute FFT or FRF
+        function [f,Fx] = ComputeFFT(time,signal)
             dt = time(2)-time(1);
-            N  = size(signal,1);
-            Xfull = fft(signal,[],1);
-
-            if options.sides == "two"
-                X = fftshift(Xfull,1);
-                f = ((0:N-1)' - floor(N/2))/(N*dt);
-                switch options.scaling
-                    case "amplitude"
-                        X = X/N;
-                    case "density"
-                        X = dt*X;
-                end
-                return
-            end
-
-            K = floor(N/2)+1;                   % bins 0 ... N/2
-            X = Xfull(1:K,:);
-            f = (0:K-1)'/(N*dt);
-            switch options.scaling
-                case "amplitude"
-                    X = X/N;
-                    if mod(N,2) == 0
-                        X(2:end-1,:) = 2*X(2:end-1,:);  % don't double DC or Nyquist
-                    else
-                        X(2:end,:) = 2*X(2:end,:);      % odd N has no Nyquist bin
-                    end
-                case "density"
-                    X = dt*X;
-            end
+            L = length(time);
+            f  = (0:L-1)/(L*dt);
+            Fx = fft(signal,L);
         end
 
         % Compute WT
